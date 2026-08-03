@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Questarr",
+        "description": "Enter the connection details for your Questarr instance. You need an existing Questarr account — this integration does not create one for you.",
+        "data": {
+          "url": "URL",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify SSL certificate",
+          "debug_logging": "Enable debug logging"
+        },
+        "data_description": {
+          "url": "The base URL of your Questarr instance, e.g. http://192.168.1.10:5000",
+          "username": "An existing Questarr account",
+          "password": "The password for that Questarr account",
+          "verify_ssl": "Disable only if Questarr uses a self-signed certificate",
+          "debug_logging": "Logs every proxied request/response at debug level"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Questarr",
+        "description": "Update the connection details for your Questarr instance.",
+        "data": {
+          "url": "URL",
+          "username": "Username",
+          "password": "Password",
+          "verify_ssl": "Verify SSL certificate",
+          "debug_logging": "Enable debug logging"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate with Questarr",
+        "description": "Questarr rejected the stored credentials for {username} at {url}. Enter the current password to continue.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "That doesn't look like a valid URL — it must start with http:// or https://",
+      "cannot_connect": "Could not connect to Questarr at that URL",
+      "timeout": "Connecting to Questarr timed out",
+      "ssl_error": "SSL certificate validation failed — disable 'Verify SSL certificate' if Questarr uses a self-signed certificate",
+      "invalid_auth": "Questarr rejected that username or password",
+      "unknown": "Unexpected error — check the Home Assistant log for details"
+    },
+    "abort": {
+      "reconfigure_successful": "Questarr connection details updated successfully",
+      "single_instance_allowed": "Only one Questarr instance is supported per Home Assistant installation",
+      "reauth_successful": "Reauthenticated with Questarr successfully"
+    }
+  }
+}
