@@ -38,4 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    # The view cannot be unregistered: without a config it answers 503 instead of
+    # going on with the credentials of a disabled or removed entry.
+    hass.data[DOMAIN].pop("config", None)
     return True

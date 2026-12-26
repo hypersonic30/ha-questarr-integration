@@ -26,6 +26,11 @@ questarr-card  →  Home Assistant (your HA login)  →  this integration  →  
 Your Questarr username/password stay server-side, in Home Assistant's config storage.
 The card only ever needs your existing Home Assistant session.
 
+The proxy only lets through the calls the card makes (`policy.py`). Questarr's settings, downloader and
+indexer configuration and its user accounts cannot be reached through Home Assistant (since 0.2.0). What
+the card can do, every Home Assistant user can do, because they all share the one Questarr account:
+that includes adding games, starting downloads and deleting games.
+
 This integration creates **no entities, sensors, or devices** — it is purely a proxy.
 All state lives in Questarr; the card reads and writes it directly through this proxy.
 

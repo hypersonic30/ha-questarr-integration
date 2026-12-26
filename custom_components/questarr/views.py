@@ -5,9 +5,9 @@ Questarr's REST API sits behind a single JWT with no server-side session or
 refresh endpoint (see upstream server/auth.ts: the signing secret is cached
 in-process/persisted in the database, and verification is a pure signature
 check + user lookup — restarting Questarr does not invalidate previously
-issued tokens). So this view's whole job beyond byte-for-byte passthrough is:
-log in once, cache the token until shortly before its 7-day `exp`, and
-transparently re-login on an unexpected 401.
+issued tokens). So this view's whole job is: let only the card's own calls
+through (policy.py), log in once, cache the token until shortly before its
+7-day `exp`, and transparently re-login on an unexpected 401.
 """
 from __future__ import annotations
 
@@ -16,9 +16,11 @@ import base64
 import json
 import logging
 import time
+from urllib.parse import quote
 
 import aiohttp
 from aiohttp import web
+from yarl import URL
 
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
@@ -35,6 +37,7 @@ from .const import (
     REQUEST_TIMEOUT,
     TOKEN_REISSUE_MARGIN,
 )
+from .policy import questarr_allowed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,6 +60,15 @@ def _decode_jwt_exp(token: str) -> float:
         return float(payload.get("exp", 0))
     except Exception:  # noqa: BLE001 - malformed token, treat as already expired
         return 0.0
+
+
+def _target(base_url: str, path: str) -> URL:
+    """The Questarr address for a (decoded) card path, every segment encoded again.
+
+    The name after igdb/genre/ and igdb/platform/ is one segment even when it contains a slash ("Hack and slash/Beat 'em up").
+    """
+    segments = path.split("/", 2) if path.startswith(("igdb/genre/", "igdb/platform/")) else path.split("/")
+    return URL(f"{base_url}/api/" + "/".join(quote(segment, safe="") for segment in segments), encoded=True)
 
 
 class QuestarrProxyView(HomeAssistantView):
@@ -178,7 +190,7 @@ class QuestarrProxyView(HomeAssistantView):
         self,
         http: aiohttp.ClientSession,
         method: str,
-        url: str,
+        url: URL,
         headers: dict,
         body: bytes,
         query,
@@ -203,10 +215,15 @@ class QuestarrProxyView(HomeAssistantView):
                 {"error": "Questarr integration is not configured"}, status=503
             )
 
+        if not questarr_allowed(method, path):
+            return web.json_response(
+                {"error": f"{method} /{path} is not available through Home Assistant"}, status=403
+            )
+
         token = await self._ensure_token(cfg)
         http = async_get_clientsession(self._hass, verify_ssl=cfg.get(CONF_VERIFY_SSL, True))
         body = await request.read()
-        target = f"{base_url}/api/{path}"
+        target = _target(base_url, path)
 
         headers = {"Authorization": f"Bearer {token}"}
         if body:
